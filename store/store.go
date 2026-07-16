@@ -11,19 +11,61 @@ type Store struct {
 }
 
 type Object struct {
-	value  string
-	ttl    time.Duration
-	hasTtl bool
+	value     string
+	ttl       time.Duration
+	hasTtl    bool
+	createdAt time.Time
+}
+
+func (o *Object) IsExpired() bool {
+	return time.Now().After(o.createdAt.Add(o.ttl))
 }
 
 func NewStore() *Store {
-	return &Store{}
+	store := &Store{dict: make(map[string]*Object)}
+	go store.handleExpirations()
+	return store
+}
+
+func (s *Store) handleExpirations() {
+	ticker := time.NewTicker(time.Second)
+	for range ticker.C {
+		s.mu.Lock()
+		for k, obj := range s.dict {
+			if obj.hasTtl {
+				if obj.IsExpired() {
+					delete(s.dict, k)
+				}
+			}
+		}
+		s.mu.Unlock()
+	}
+}
+
+func (s *Store) SetWithExpiration(key, value string, ttl int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	obj := &Object{
+		value:     value,
+		hasTtl:    true,
+		ttl:       time.Second * time.Duration(ttl),
+		createdAt: time.Now(),
+	}
+
+	s.dict[key] = obj
 }
 
 func (s *Store) Set(key, value string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	obj := &Object{value: value, hasTtl: false}
+
+	obj := &Object{
+		value:     value,
+		hasTtl:    false,
+		createdAt: time.Now(),
+	}
+
 	s.dict[key] = obj
 }
 
