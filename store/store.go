@@ -42,7 +42,11 @@ func (s *Store) handleTtlExpiration() {
 func (s *Store) SetWithExpiration(key, value string, ttlInSec int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.Dict[key] = Object{Value: value, ttl: time.Second * time.Duration(ttlInSec)}
+	s.Dict[key] = Object{
+		Value:     value,
+		ttl:       time.Second * time.Duration(ttlInSec),
+		createdAt: time.Now(),
+	}
 }
 
 func (s *Store) Set(key, value string) {
