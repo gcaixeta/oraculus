@@ -1,6 +1,7 @@
 package store
 
 import (
+	"fmt"
 	"sync"
 	"time"
 )
@@ -79,4 +80,20 @@ func (s *Store) Get(key string) (string, bool) {
 	}
 
 	return obj.value, true
+}
+
+func (s *Store) Delete(key string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	_, ok := s.dict[key]
+	if !ok {
+		fmt.Println("The informed key doesn't exist:", key)
+		return false
+	}
+
+	delete(s.dict, key)
+
+	fmt.Println("The key was deleted:", key)
+	return true
 }

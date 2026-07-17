@@ -53,3 +53,21 @@ func TestStore_SetAndGetAKVWithTtl(t *testing.T) {
 		t.Error("The key should've expirated.")
 	}
 }
+
+func TestStore_DeletesAExistingKey(t *testing.T) {
+	store := NewStore()
+
+	key := "chat"
+	value := "noir"
+
+	store.Set(key, value)
+	ok := store.Delete(key)
+	if !ok {
+		t.Error("The deletion was not successful.")
+	}
+
+	_, gotKey := store.Get(key)
+	if gotKey {
+		t.Errorf("The key %s should had been deleted.", key)
+	}
+}
